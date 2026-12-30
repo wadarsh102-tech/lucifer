@@ -1,0 +1,1293 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KisanSathi • Universal Voice & Photo Crop Advisory</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Noto Sans for major Indic scripts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@600;700&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Gujarati:wght@600;700&family=Noto+Sans+Kannada:wght@600;700&family=Noto+Sans+Tamil:wght@600;700&family=Noto+Sans+Telugu:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome for bold, unmistakable icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    /* Global font stack supporting English + 7 major Indic scripts */
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #e8e3d6;
+    }
+    /* Tactile press feedback for large touch targets (>= 56px) */
+    .touch-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .touch-btn:active {
+      transform: scale(0.96);
+    }
+    /* Animated pulsing rings for active microphone */
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+    .mic-pulse::before,
+    .mic-pulse::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #ef4444;
+      z-index: 0;
+      animation: pulseRing 1.5s infinite ease-out;
+    }
+    .mic-pulse::after {
+      animation-delay: 0.75s;
+    }
+    /* Soundwave bars for Mic Recording */
+    @keyframes waveBar {
+      0%, 100% { height: 10px; }
+      50% { height: 38px; }
+    }
+    .wave-bar {
+      width: 6px;
+      border-radius: 999px;
+      background-color: #ef4444;
+      animation: waveBar 0.9s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+    /* Audio Output Equalizer Bars */
+    @keyframes eqBar {
+      0%, 100% { height: 6px; }
+      50% { height: 28px; }
+    }
+    .eq-bar {
+      width: 5px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: #fbbf24;
+      transition: height 0.2s ease;
+    }
+    .eq-active .eq-bar {
+      animation: eqBar 0.75s infinite ease-in-out;
+    }
+    .eq-active .eq-bar:nth-child(2) { animation-delay: 0.12s; }
+    .eq-active .eq-bar:nth-child(3) { animation-delay: 0.24s; }
+    .eq-active .eq-bar:nth-child(4) { animation-delay: 0.36s; }
+    .eq-active .eq-bar:nth-child(5) { animation-delay: 0.18s; }
+    .eq-active .eq-bar:nth-child(6) { animation-delay: 0.3s; }
+    .eq-active .eq-bar:nth-child(7) { animation-delay: 0.08s; }
+    /* Smooth card entrance */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s ease-out forwards;
+    }
+    /* Hide scrollbar cleanly for horizontal language chips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#e8e3d6] text-stone-900">
+  <!-- Mobile-First App Shell -->
+  <div id="app" class="w-full max-w-md min-h-screen bg-[#fafaf9] shadow-2xl flex flex-col relative overflow-x-hidden">
+    <!-- ==================== HEADER / TOP BAR ==================== -->
+    <header class="sticky top-0 z-30 bg-[#15803d] text-white px-4 py-3 flex items-center justify-between shadow-md">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-[#d97706] text-white flex items-center justify-center shadow-inner border border-amber-300/60">
+          <i class="fa-solid fa-seedling text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold leading-tight tracking-tight">KisanSathi</h1>
+          <div id="headerLangLabel" class="text-xs text-emerald-100 font-semibold">English • EN</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Quick Spray Window Status Icon -->
+        <button onclick="checkSprayWeather()" title="Spray Window Status"
+          class="touch-btn w-10 h-10 rounded-full bg-sky-500/90 hover:bg-sky-400 flex items-center justify-center text-white border border-sky-200/60 shadow-sm"
+          aria-label="Can I spray today">
+          <i class="fa-solid fa-cloud-sun text-lg"></i>
+        </button>
+        <!-- Online / Offline Queue Pill -->
+        <button id="networkPill" onclick="toggleNetworkSimulation()" title="Tap to toggle Online/Offline mode"
+          class="touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-900/60 text-white border border-emerald-300/50 shadow-sm">
+          <span id="networkDot" class="w-2.5 h-2.5 rounded-full bg-lime-300"></span>
+          <span id="networkText">Online</span>
+        </button>
+        <!-- Quick Language Switcher -->
+        <button id="changeLangBtn" onclick="showScreen('onboarding')"
+          class="touch-btn w-10 h-10 rounded-full bg-emerald-800 hover:bg-emerald-700 flex items-center justify-center text-white border border-emerald-300/40"
+          aria-label="Change Language">
+          <i class="fa-solid fa-language text-lg"></i>
+        </button>
+      </div>
+    </header>
+    <!-- Offline Queue Banner -->
+    <div id="offlineQueueBanner" class="hidden bg-amber-500 text-amber-950 px-4 py-2.5 flex items-center justify-between font-bold text-sm shadow-inner">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-cloud-arrow-up text-lg animate-bounce"></i>
+        <span id="queueCountText">1 Queued to send</span>
+      </div>
+      <button onclick="processOfflineQueue()" class="touch-btn bg-amber-950 text-amber-100 px-3 py-1 rounded-full text-xs">
+        <i class="fa-solid fa-rotate mr-1"></i> Sync
+      </button>
+    </div>
+    <!-- ==================== SCREEN 1: 8-LANGUAGE AUDIO-FIRST ONBOARDING ==================== -->
+    <main id="screen-onboarding" class="flex-1 flex flex-col justify-between p-4 animate-slide-up">
+      <div class="text-center mt-2">
+        <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-[#15803d] to-emerald-900 text-amber-300 flex items-center justify-center shadow-lg mb-3">
+          <i class="fa-solid fa-volume-high text-3xl"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-emerald-950">Tap Your Language</h2>
+        <p class="text-stone-600 font-semibold text-sm mt-1">
+          भाषा चुनें • ಭಾಷೆ • భాష • भाषा • மொழி • ভাষা • ભાષા
+        </p>
+      </div>
+      <!-- 2-Column Grid of 8 Large Audio-First Language Buttons -->
+      <div class="grid grid-cols-2 gap-3 my-4">
+        <button onclick="selectLanguage('en')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-3 border-[#15803d] shadow-md flex items-center justify-between text-left hover:bg-emerald-50 border-2">
+          <div>
+            <div class="text-xl font-extrabold text-emerald-950">English</div>
+            <div class="text-[11px] font-bold text-emerald-700">Tap & Listen</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+        <button onclick="selectLanguage('hi')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-2 border-[#d97706] shadow-md flex items-center justify-between text-left hover:bg-amber-50">
+          <div>
+            <div class="text-xl font-extrabold text-stone-900">हिन्दी</div>
+            <div class="text-[11px] font-bold text-amber-700">Hindi</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+        <button onclick="selectLanguage('kn')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-2 border-emerald-700 shadow-md flex items-center justify-between text-left hover:bg-emerald-50">
+          <div>
+            <div class="text-xl font-extrabold text-stone-900">ಕನ್ನಡ</div>
+            <div class="text-[11px] font-bold text-emerald-700">Kannada</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+        <button onclick="selectLanguage('te')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-2 border-amber-600 shadow-md flex items-center justify-between text-left hover:bg-amber-50">
+          <div>
+            <div class="text-xl font-extrabold text-stone-900">తెలుగు</div>
+            <div class="text-[11px] font-bold text-amber-700">Telugu</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+        <button onclick="selectLanguage('mr')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-2 border-emerald-600 shadow-md flex items-center justify-between text-left hover:bg-emerald-50">
+          <div>
+            <div class="text-xl font-extrabold text-stone-900">मराठी</div>
+            <div class="text-[11px] font-bold text-emerald-700">Marathi</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+        <button onclick="selectLanguage('ta')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-2 border-amber-500 shadow-md flex items-center justify-between text-left hover:bg-amber-50">
+          <div>
+            <div class="text-xl font-extrabold text-stone-900">தமிழ்</div>
+            <div class="text-[11px] font-bold text-amber-700">Tamil</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+        <button onclick="selectLanguage('bn')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-2 border-emerald-700 shadow-md flex items-center justify-between text-left hover:bg-emerald-50">
+          <div>
+            <div class="text-xl font-extrabold text-stone-900">বাংলা</div>
+            <div class="text-[11px] font-bold text-emerald-700">Bengali</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+        <button onclick="selectLanguage('gu')" class="touch-btn min-h-[76px] p-3 rounded-3xl bg-white border-2 border-amber-600 shadow-md flex items-center justify-between text-left hover:bg-amber-50">
+          <div>
+            <div class="text-xl font-extrabold text-stone-900">ગુજરાતી</div>
+            <div class="text-[11px] font-bold text-amber-700">Gujarati</div>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+        </button>
+      </div>
+      <div class="text-center text-xs font-bold text-stone-500 flex items-center justify-center gap-2 pb-2">
+        <i class="fa-solid fa-shield-halved text-[#15803d]"></i>
+        <span>No Login • No Typing • Speak & Listen in Any Language</span>
+      </div>
+    </main>
+    <!-- ==================== SCREEN 2: GIANT HOME ACTION SCREEN ==================== -->
+    <main id="screen-home" class="hidden flex-1 flex flex-col p-4 gap-4 animate-slide-up pb-24">
+      <!-- Quick Audio Welcome Bar -->
+      <button onclick="speakCurrentWelcome()"
+        class="touch-btn w-full min-h-[56px] bg-amber-100 border-2 border-[#d97706] rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3 text-left">
+          <div class="w-10 h-10 rounded-full bg-[#d97706] text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-volume-high text-lg"></i>
+          </div>
+          <span id="homeWelcomeHint" class="font-bold text-emerald-950 text-sm">Tap green to speak, or amber to take a photo.</span>
+        </div>
+        <i class="fa-solid fa-play text-amber-700"></i>
+      </button>
+      <!-- Image Preview & Guided Tip -->
+      <div id="photoPreviewCard" class="hidden bg-white rounded-3xl p-3 border-2 border-[#15803d] shadow-md relative">
+        <div class="relative rounded-2xl overflow-hidden bg-stone-900 aspect-[4/3]">
+          <img id="previewImage" src="" alt="Crop Leaf Preview" class="w-full h-full object-cover" />
+          <div class="absolute bottom-2 left-2 right-2 bg-black/75 text-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 backdrop-blur-sm">
+            <i class="fa-solid fa-crosshairs"></i>
+            <span id="guidedTipText">Photo captured. Analyzing your crop...</span>
+          </div>
+          <button onclick="clearPhoto()" class="touch-btn absolute top-2 right-2 w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+      <!-- Spoken Text Preview -->
+      <div id="voicePreviewCard" class="hidden bg-emerald-50 rounded-3xl p-3.5 border-2 border-[#15803d] shadow-sm flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-[#15803d] text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-microphone-lines"></i>
+          </div>
+          <div>
+            <div class="text-xs font-extrabold text-emerald-700 uppercase">Your Voice</div>
+            <p id="voiceTranscriptText" class="font-bold text-stone-900 text-base leading-snug"></p>
+          </div>
+        </div>
+        <button onclick="clearVoice()" class="touch-btn w-9 h-9 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <!-- GIANT PRIMARY ACTION 1: MICROPHONE BUTTON -->
+      <button id="micMainBtn" onclick="toggleVoiceCapture()"
+        class="touch-btn relative w-full flex-1 min-h-[168px] rounded-[2rem] bg-gradient-to-b from-[#15803d] to-emerald-900 text-white shadow-xl border-b-8 border-emerald-950 flex flex-col items-center justify-center gap-3 p-5 overflow-hidden">
+        <div id="micCircle" class="relative w-24 h-24 rounded-full bg-white text-[#15803d] flex items-center justify-center shadow-lg z-10">
+          <i id="micIcon" class="fa-solid fa-microphone text-5xl"></i>
+        </div>
+        <div id="soundwave" class="hidden items-center justify-center gap-1.5 h-10 z-10">
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+        <div class="text-center z-10">
+          <div id="micBtnTitle" class="text-2xl font-extrabold tracking-tight">Speak Problem</div>
+          <div id="micBtnSub" class="text-emerald-100 text-sm font-semibold mt-0.5">Tap to talk about your crop</div>
+        </div>
+      </button>
+      <!-- GIANT PRIMARY ACTION 2: CAMERA BUTTON -->
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+      <button onclick="triggerCamera()"
+        class="touch-btn w-full flex-1 min-h-[148px] rounded-[2rem] bg-gradient-to-b from-amber-400 to-[#d97706] text-emerald-950 shadow-xl border-b-8 border-amber-800 flex flex-col items-center justify-center gap-3 p-5">
+        <div class="w-20 h-20 rounded-full bg-emerald-950 text-amber-300 flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-camera text-4xl"></i>
+        </div>
+        <div class="text-center">
+          <div id="camBtnTitle" class="text-2xl font-extrabold tracking-tight">Take Photo</div>
+          <div id="camBtnSub" class="text-emerald-950/85 text-sm font-bold mt-0.5">Move closer to the leaf</div>
+        </div>
+      </button>
+      <!-- ANALYZE CTA -->
+      <button id="analyzeBtn" onclick="startAnalysis()"
+        class="hidden touch-btn w-full min-h-[60px] py-4 rounded-2xl bg-emerald-950 text-amber-300 text-xl font-extrabold shadow-xl flex items-center justify-center gap-3 border-2 border-amber-400">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span id="analyzeBtnLabel">Get Advice Now</span>
+      </button>
+      <!-- Quick Action Row -->
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button onclick="checkSprayWeather()"
+          class="touch-btn min-h-[68px] bg-sky-100 border-2 border-sky-400 text-sky-950 rounded-2xl p-3 flex flex-col items-center justify-center gap-1 shadow-sm">
+          <i class="fa-solid fa-cloud-sun-rain text-2xl text-sky-600"></i>
+          <span id="sprayCheckLabel" class="font-extrabold text-sm text-center leading-tight">Can I Spray Today?</span>
+        </button>
+        <button onclick="openExpertModal()"
+          class="touch-btn min-h-[68px] bg-emerald-100 border-2 border-emerald-500 text-emerald-950 rounded-2xl p-3 flex flex-col items-center justify-center gap-1 shadow-sm">
+          <i class="fa-solid fa-phone-volume text-2xl text-[#15803d]"></i>
+          <span id="callExpertLabel" class="font-extrabold text-sm text-center leading-tight">Call KVK / Expert</span>
+        </button>
+      </div>
+    </main>
+    <!-- ==================== SCREEN 3: LOADING / CONFIRM-BACK LOOP ==================== -->
+    <main id="screen-analyzing" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center animate-slide-up">
+      <div class="relative w-28 h-28 mb-6 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-8 border-emerald-200 border-t-[#15803d] animate-spin"></div>
+        <i class="fa-solid fa-leaf text-4xl text-[#15803d]"></i>
+      </div>
+      <h2 id="analyzingTitle" class="text-2xl font-extrabold text-emerald-950">Listening & Checking...</h2>
+      <p id="analyzingSub" class="text-stone-600 font-bold text-base mt-2 max-w-xs">
+        Please wait a moment. I am checking your crop problem.
+      </p>
+      <div id="confirmBackBox" class="hidden mt-6 bg-amber-100 border-2 border-[#d97706] rounded-2xl p-4 w-full text-left shadow-sm">
+        <div class="flex items-center gap-2 text-amber-900 font-extrabold text-xs uppercase mb-1">
+          <i class="fa-solid fa-volume-high"></i> Confirming...
+        </div>
+        <p id="confirmBackText" class="font-bold text-emerald-950 text-base"></p>
+      </div>
+    </main>
+    <!-- ==================== SCREEN 4: AUDIO-FIRST DIAGNOSIS OUTPUT & TRANSLATOR ==================== -->
+    <main id="screen-result" class="hidden flex-1 flex flex-col p-4 gap-4 animate-slide-up pb-24">
+      <!-- PROMINENT UNIVERSAL AUDIO OUTPUT PLAYER CARD (TOP OF RESULT) -->
+      <section class="bg-gradient-to-br from-[#15803d] to-emerald-950 text-white rounded-3xl p-4 shadow-xl border-2 border-amber-400">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center">
+              <i class="fa-solid fa-headphones"></i>
+            </span>
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Audio Advice Player</div>
+              <div id="playerLangBadge" class="text-sm font-bold text-white">English (en-IN)</div>
+            </div>
+          </div>
+          <!-- Animated Equalizer -->
+          <div id="outputEqualizer" class="flex items-end gap-1 h-8 px-2" aria-hidden="true">
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+          </div>
+        </div>
+        <!-- Primary Audio Controls: Play/Pause + Replay -->
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <button id="playerPlayPauseBtn" onclick="toggleAudioPlayback()"
+            class="touch-btn col-span-2 min-h-[56px] rounded-2xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-lg shadow-lg flex items-center justify-center gap-2">
+            <i id="playerPlayIcon" class="fa-solid fa-play text-xl"></i>
+            <span id="playerPlayLabel">Play Audio</span>
+          </button>
+          <button onclick="replayResultAudio()"
+            class="touch-btn min-h-[56px] rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-400/50 font-extrabold text-sm flex flex-col items-center justify-center">
+            <i class="fa-solid fa-rotate-right text-lg"></i>
+            <span>Replay</span>
+          </button>
+        </div>
+        <!-- Speed Toggle Row (0.75x / 1.0x / 1.25x) -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-bold text-emerald-100 uppercase">Speed:</span>
+          <div class="grid grid-cols-3 gap-1.5 flex-1">
+            <button onclick="setPlaybackSpeed(0.75)" id="speed-075" class="touch-btn py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-emerald-100 border border-emerald-500/50">0.75x Slow</button>
+            <button onclick="setPlaybackSpeed(1.0)" id="speed-100" class="touch-btn py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-emerald-950 border border-amber-300">1.0x Normal</button>
+            <button onclick="setPlaybackSpeed(1.25)" id="speed-125" class="touch-btn py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-emerald-100 border border-emerald-500/50">1.25x Fast</button>
+          </div>
+        </div>
+        <!-- Voice Selector Dropdown + Fallback Warning -->
+        <div class="bg-emerald-950/60 rounded-2xl p-2.5 border border-emerald-600/50 mb-3">
+          <label for="voiceSelector" class="text-[11px] font-bold text-amber-300 uppercase flex items-center gap-1.5 mb-1">
+            <i class="fa-solid fa-record-vinyl"></i> Device Voice
+          </label>
+          <select id="voiceSelector" onchange="onVoiceSelected()"
+            class="w-full bg-white text-stone-900 font-bold text-xs rounded-xl px-3 py-2 outline-none">
+            <option value="">Default System Voice</option>
+          </select>
+          <p id="voiceFallbackNote" class="hidden text-[11px] text-amber-200 font-semibold mt-1.5">
+            <i class="fa-solid fa-circle-info mr-1"></i> Regional voice pack not installed on this device; using closest available voice.
+          </p>
+        </div>
+        <!-- Share / Save Audio Transcript Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="shareAudioTranscript()"
+            class="touch-btn py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 border border-white/20">
+            <i class="fa-solid fa-share-nodes"></i> Share Script
+          </button>
+          <button onclick="downloadTranscript()"
+            class="touch-btn py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 border border-white/20">
+            <i class="fa-solid fa-download"></i> Save Transcript
+          </button>
+        </div>
+      </section>
+      <!-- ON-THE-FLY OUTPUT LANGUAGE SWITCHER (Translate & Replay Instantly) -->
+      <section class="bg-white rounded-3xl p-3.5 shadow-md border-2 border-amber-400">
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-xs font-extrabold text-emerald-950 uppercase flex items-center gap-1.5">
+            <i class="fa-solid fa-language text-[#d97706] text-base"></i> Listen in Another Language
+          </div>
+          <span id="translatingIndicator" class="hidden text-[11px] font-bold text-amber-700 animate-pulse">
+            <i class="fa-solid fa-spinner fa-spin mr-1"></i> Translating...
+          </span>
+        </div>
+        <!-- Horizontal Scrollable Chips -->
+        <div id="outputLangChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-2">
+          <!-- Populated dynamically -->
+        </div>
+        <!-- "Any Other Language" Dropdown -->
+        <div class="flex items-center gap-2 mt-1">
+          <select id="anyOtherLangSelect" class="flex-1 bg-stone-100 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold text-stone-900">
+            <option value="">Any Other Language...</option>
+            <option value="pa-IN|Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
+            <option value="ml-IN|Malayalam">Malayalam (മലയാളം)</option>
+            <option value="or-IN|Odia">Odia (ଓଡ଼ିଆ)</option>
+            <option value="as-IN|Assamese">Assamese (অসমীয়া)</option>
+            <option value="ur-IN|Urdu">Urdu (اردو)</option>
+            <option value="es-ES|Spanish">Spanish (Español)</option>
+            <option value="fr-FR|French">French (Français)</option>
+          </select>
+          <button onclick="translateToCustomDropdownLang()"
+            class="touch-btn px-4 py-2 rounded-xl bg-[#15803d] text-white text-xs font-extrabold shadow shrink-0">
+            <i class="fa-solid fa-volume-high mr-1"></i> Speak
+          </button>
+        </div>
+      </section>
+      <!-- Diagnosis Header Card -->
+      <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-[#15803d] flex items-center gap-4">
+        <img id="resultThumb" src="" alt="Analyzed Leaf" class="w-20 h-20 rounded-2xl object-cover border-2 border-stone-200 shrink-0" />
+        <div class="flex-1">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold mb-1">
+            <i class="fa-solid fa-circle-check"></i>
+            <span id="resultConfidence">AI Advisory</span>
+          </div>
+          <h2 id="resultTitle" class="text-xl font-extrabold text-emerald-950 leading-tight">Leaf Spot Detected</h2>
+        </div>
+      </div>
+      <!-- GREEN "DO" CARD (Organic / Cultural First) -->
+      <div class="bg-emerald-50 rounded-3xl p-4 border-4 border-[#15803d] shadow-sm">
+        <div class="flex items-center gap-2.5 mb-2.5">
+          <div class="w-9 h-9 rounded-full bg-[#15803d] text-white flex items-center justify-center font-black">
+            <i class="fa-solid fa-check text-lg"></i>
+          </div>
+          <h3 class="text-lg font-extrabold text-emerald-950 uppercase tracking-wide">DO THIS</h3>
+        </div>
+        <div id="doList" class="space-y-3"></div>
+      </div>
+      <!-- RED "DON'T" CARD -->
+      <div class="bg-red-50 rounded-3xl p-4 border-4 border-red-500 shadow-sm">
+        <div class="flex items-center gap-2.5 mb-2.5">
+          <div class="w-9 h-9 rounded-full bg-red-600 text-white flex items-center justify-center font-black">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </div>
+          <h3 class="text-lg font-extrabold text-red-950 uppercase tracking-wide">DON'T DO</h3>
+        </div>
+        <div id="dontList" class="space-y-3"></div>
+      </div>
+      <!-- AMBER "SAFETY" CARD (PPE / Mask / Pre-harvest wait) -->
+      <div class="bg-amber-50 rounded-3xl p-4 border-4 border-[#d97706] shadow-sm">
+        <div class="flex items-center gap-2.5 mb-2">
+          <div class="w-9 h-9 rounded-full bg-[#d97706] text-white flex items-center justify-center font-black">
+            <i class="fa-solid fa-shield-halved text-lg"></i>
+          </div>
+          <h3 class="text-lg font-extrabold text-amber-950 uppercase tracking-wide">SAFETY</h3>
+        </div>
+        <p id="safetyCardText" class="font-bold text-amber-950 text-base leading-snug">
+          Wear a cloth mask & gloves. Keep children away. Wait 5–7 days before harvest after any spray.
+        </p>
+      </div>
+      <!-- Confidence-Gated Expert Escalation -->
+      <button onclick="openExpertModal()"
+        class="touch-btn w-full min-h-[58px] py-4 rounded-2xl bg-emerald-950 text-white font-extrabold text-base shadow-lg flex items-center justify-center gap-3">
+        <i class="fa-solid fa-phone-volume text-amber-300 text-xl"></i>
+        <span>Still Unsure? Call KVK Expert</span>
+      </button>
+      <!-- Back to Home Button -->
+      <button onclick="resetAndGoHome()"
+        class="touch-btn w-full min-h-[56px] py-3.5 rounded-2xl bg-stone-200 text-stone-800 font-extrabold text-base flex items-center justify-center gap-2">
+        <i class="fa-solid fa-house"></i>
+        <span>Ask Another Problem</span>
+      </button>
+    </main>
+    <!-- ==================== SCREEN 5: AUDIO-ANCHORED HISTORY TIMELINE ==================== -->
+    <main id="screen-history" class="hidden flex-1 flex flex-col p-4 gap-4 animate-slide-up pb-24">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-extrabold text-emerald-950 flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-[#15803d]"></i>
+          <span>Past Advice</span>
+        </h2>
+        <button onclick="clearHistory()" class="touch-btn text-xs font-bold text-red-700 bg-red-100 px-3 py-1.5 rounded-full">
+          <i class="fa-solid fa-trash mr-1"></i> Clear
+        </button>
+      </div>
+      <div id="historyList" class="space-y-3"></div>
+    </main>
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav id="bottomNav" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t-2 border-stone-200 px-4 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.08)] z-30">
+      <button onclick="showScreen('home')" id="nav-home" class="touch-btn flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-[#15803d]">
+        <i class="fa-solid fa-house text-2xl"></i>
+        <span class="text-xs font-extrabold">Home</span>
+      </button>
+      <button onclick="showScreen('history')" id="nav-history" class="touch-btn flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-stone-500">
+        <i class="fa-solid fa-clock-rotate-left text-2xl"></i>
+        <span class="text-xs font-extrabold">History</span>
+      </button>
+      <button onclick="openExpertModal()" class="touch-btn flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-[#15803d]">
+        <i class="fa-solid fa-phone-volume text-2xl"></i>
+        <span class="text-xs font-extrabold">Help</span>
+      </button>
+    </nav>
+    <!-- ==================== EXPERT CALL MODAL ==================== -->
+    <div id="expertModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl animate-slide-up text-center">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-[#15803d] flex items-center justify-center text-3xl mb-3">
+          <i class="fa-solid fa-headset"></i>
+        </div>
+        <h3 class="text-xl font-extrabold text-emerald-950">Kisan Call Centre / KVK</h3>
+        <p class="text-stone-600 font-semibold text-sm mt-1">
+          Free agricultural expert help in your language.
+        </p>
+        <div class="my-4 p-4 rounded-2xl bg-emerald-50 border-2 border-[#15803d]">
+          <div class="text-xs font-bold text-emerald-700 uppercase">Toll-Free Number</div>
+          <div class="text-3xl font-black text-emerald-950 tracking-wider mt-1">1800-180-1551</div>
+        </div>
+        <div class="grid grid-cols-1 gap-2.5">
+          <a href="tel:18001801551" onclick="speakRaw('Calling Kisan Call Centre 1800 180 1551', state.outputLang)"
+            class="touch-btn w-full min-h-[56px] py-3.5 rounded-2xl bg-[#15803d] text-white font-extrabold text-lg flex items-center justify-center gap-2 shadow-lg">
+            <i class="fa-solid fa-phone"></i> Call Now
+          </a>
+          <button onclick="closeExpertModal()" class="touch-btn w-full py-3 rounded-2xl bg-stone-200 text-stone-800 font-bold">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-amber-300 px-4 py-2.5 rounded-full font-bold text-sm shadow-xl flex items-center gap-2 max-w-[92%]">
+      <i id="toastIcon" class="fa-solid fa-circle-info"></i>
+      <span id="toastText"></span>
+    </div>
+  </div>
+  <script>
+    /* =====================================================================
+     * KISANSATHI - APP STATE & 8-LANGUAGE CONFIGURATION
+     * ===================================================================== */
+    const state = {
+      lang: 'en',
+      outputLang: 'en',
+      outputSpeechCode: 'en-IN',
+      outputLangName: 'English',
+      playbackSpeed: 1.0,
+      selectedVoiceURI: '',
+      isSpeaking: false,
+      isPaused: false,
+      isOnline: navigator.onLine,
+      isListening: false,
+      recognition: null,
+      photoDataUrl: null,
+      voiceText: '',
+      baseResultKey: 'early_blight',
+      currentResult: null,
+      history: JSON.parse(localStorage.getItem('kisansathi_history') || '[]'),
+      offlineQueue: JSON.parse(localStorage.getItem('kisansathi_queue') || '[]'),
+      apiKey: '' // Leave empty for runtime injection
+    };
+    const LANGS = {
+      en: {
+        name: 'English', native: 'English', code: 'en-IN',
+        greeting: 'Namaste! Welcome to KisanSathi. Tap the green button to speak your crop problem, or tap the amber button to take a leaf photo.',
+        hint: 'Tap green to speak, or amber to take a photo.',
+        micTitle: 'Speak Problem', micSub: 'Tap to talk about your crop', micStop: 'Tap to Stop',
+        camTitle: 'Take Photo', camSub: 'Move closer to the leaf', analyzeBtn: 'Get Advice Now',
+        guidedTip: 'Photo captured. Analyzing your crop...',
+        sprayMsg: 'Weather looks good for spraying today. Best time is early morning before 10 AM or evening after 4 PM.',
+        simVoice: 'My tomato leaves are turning yellow with brown spots and curling.'
+      },
+      hi: {
+        name: 'Hindi', native: 'हिन्दी', code: 'hi-IN',
+        greeting: 'नमस्ते! किसान साथी में आपका स्वागत है। अपनी फसल की समस्या बोलने के लिए हरा बटन दबाएं, या फोटो लेने के लिए पीला बटन दबाएं।',
+        hint: 'बोलने के लिए हरा बटन, फोटो के लिए पीला बटन दबाएं।',
+        micTitle: 'समस्या बोलें', micSub: 'फसल की परेशानी बताने के लिए दबाएं', micStop: 'रोकने के लिए दबाएं',
+        camTitle: 'फोटो लें', camSub: 'पत्ती के पास से साफ फोटो लें', analyzeBtn: 'सलाह पाएं',
+        guidedTip: 'फोटो तैयार है। फसल की जाँच हो रही है...',
+        sprayMsg: 'आज स्प्रे करने के लिए मौसम ठीक है। सुबह 10 बजे से पहले या शाम 4 बजे के बाद स्प्रे करें।',
+        simVoice: 'मेरे टमाटर के पत्तों पर पीले और भूरे धब्बे हैं और पत्ते मुड़ रहे हैं।'
+      },
+      kn: {
+        name: 'Kannada', native: 'ಕನ್ನಡ', code: 'kn-IN',
+        greeting: 'ನಮಸ್ಕಾರ! ಕಿಸಾನ್ ಸಾಥಿಗೆ ಸ್ವಾಗತ. ಬೆಳೆಯ ಸಮಸ್ಯೆ ಹೇಳಲು ಹಸಿರು ಬಟನ್ ಒತ್ತಿ, ಅಥವಾ ಫೋಟೋ ತೆಗೆಯಲು ಹಳದಿ ಬಟನ್ ಒತ್ತಿ.',
+        hint: 'ಮಾತನಾಡಲು ಹಸಿರು, ಫೋಟೋಗೆ ಹಳದಿ ಬಟನ್ ಒತ್ತಿ.',
+        micTitle: 'ಸಮಸ್ಯೆ ಹೇಳಿ', micSub: 'ಬೆಳೆಯ ತೊಂದರೆ ಹೇಳಲು ಒತ್ತಿ', micStop: 'ನಿಲ್ಲಿಸಲು ಒತ್ತಿ',
+        camTitle: 'ಫೋಟೋ ತೆಗೆಯಿರಿ', camSub: 'ಎಲೆಯ ಹತ್ತಿರದಿಂದ ಫೋಟೋ ತೆಗೆಯಿರಿ', analyzeBtn: 'ಸಲಹೆ ಪಡೆಯಿರಿ',
+        guidedTip: 'ಫೋಟೋ ಸಿದ್ಧವಾಗಿದೆ. ಬೆಳೆಯನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...',
+        sprayMsg: 'ಇಂದು ಔಷಧಿ ಸಿಂಪಡಿಸಲು ಹವಾಮಾನ ಉತ್ತಮವಾಗಿದೆ. ಬೆಳಿಗ್ಗೆ 10ರ ಮೊದಲು ಅಥವಾ ಸಂಜೆ 4ರ ನಂತರ ಸಿಂಪಡಿಸಿ.',
+        simVoice: 'ನನ್ನ ಟೊಮೆಟೊ ಎಲೆಗಳು ಹಳದಿಯಾಗಿ ಕಂದು ಚುಕ್ಕೆಗಳು ಬರುತ್ತಿವೆ.'
+      },
+      te: {
+        name: 'Telugu', native: 'తెలుగు', code: 'te-IN',
+        greeting: 'నమస్కారం! కిసాన్ సాథీకి స్వాగతం. పంట సమస్య చెప్పడానికి ఆకుపచ్చ బటన్ నొక్కండి, లేదా ఫోటో తీయడానికి పసుపు బటన్ నొక్కండి.',
+        hint: 'మాట్లాడటానికి ఆకుపచ్చ, ఫోటోకు పసుపు బటన్ నొక్కండి.',
+        micTitle: 'సమస్య చెప్పండి', micSub: 'పంట సమస్య చెప్పడానికి నొక్కండి', micStop: 'ఆపడానికి నొక్కండి',
+        camTitle: 'ఫోటో తీయండి', camSub: 'ఆకు దగ్గరగా ఫోటో తీయండి', analyzeBtn: 'సలహా పొందండి',
+        guidedTip: 'ఫోటో సిద్ధంగా ఉంది. పంటను పరిశీలిస్తున్నాము...',
+        sprayMsg: 'ఈరోజు స్ప్రే చేయడానికి వాతావరణం అనుకూలంగా ఉంది. ఉదయం 10 లోపు లేదా సాయంత్రం 4 తర్వాత స్ప్రే చేయండి.',
+        simVoice: 'నా టమాటా ఆకులు పసుపు రంగులోకి మారి గోధుమ మచ్చలు వస్తున్నాయి.'
+      },
+      mr: {
+        name: 'Marathi', native: 'मराठी', code: 'mr-IN',
+        greeting: 'नमस्कार! किसान साथीमध्ये आपले स्वागत आहे. पिकाची समस्या सांगण्यासाठी हिरवे बटण दाबा किंवा फोटो काढण्यासाठी पिवळे बटण दाबा.',
+        hint: 'बोलण्यासाठी हिरवे, फोटोसाठी पिवळे बटण दाबा.',
+        micTitle: 'समस्या सांगा', micSub: 'पिकाची अडचण सांगण्यासाठी दाबा', micStop: 'थांबण्यासाठी दाबा',
+        camTitle: 'फोटो काढा', camSub: 'पानाच्या जवळून स्पष्ट फोटो काढा', analyzeBtn: 'सल्ला घ्या',
+        guidedTip: 'फोटो तयार आहे. पिकाची तपासणी सुरू आहे...',
+        sprayMsg: 'आज फवारणीसाठी हवामान चांगले आहे. सकाळी १० पूर्वी किंवा संध्याकाळी ४ नंतर फवारणी करा.',
+        simVoice: 'माझ्या टोमॅटोची पाने पिवळी पडत असून त्यावर तपकिरी डाग आहेत.'
+      },
+      ta: {
+        name: 'Tamil', native: 'தமிழ்', code: 'ta-IN',
+        greeting: 'வணக்கம்! கிசான் சாத்திக்கு வரவேற்கிறோம். பயிர் பிரச்சினையை சொல்ல பச்சை பொத்தானை அழுத்தவும், அல்லது புகைப்படம் எடுக்க மஞ்சள் பொத்தானை அழுத்தவும்.',
+        hint: 'பேச பச்சை, புகைப்படம் எடுக்க மஞ்சள் பொத்தானை அழுத்தவும்.',
+        micTitle: 'பிரச்சினையை சொல்லவும்', micSub: 'பயிர் பாதிப்பை சொல்ல அழுத்தவும்', micStop: 'நிறுத்த அழுத்தவும்',
+        camTitle: 'புகைப்படம் எடு', camSub: 'இலைக்கு அருகில் சென்று எடுக்கவும்', analyzeBtn: 'ஆலோசனை பெறுக',
+        guidedTip: 'புகைப்படம் தயார். பயிர் பரிசோதிக்கப்படுகிறது...',
+        sprayMsg: 'இன்று மருந்து தெளிக்க வானிலை நன்றாக உள்ளது. காலை 10 மணிக்கு முன் அல்லது மாலை 4 மணிக்கு மேல் தெளிக்கவும்.',
+        simVoice: 'என் தக்காளி இலைகள் மஞ்சளாகி பழுப்பு புள்ளிகள் வருகின்றன.'
+      },
+      bn: {
+        name: 'Bengali', native: 'বাংলা', code: 'bn-IN',
+        greeting: 'নমস্কার! কিষাণ সাথীতে আপনাকে স্বাগতম। ফসলের সমস্যা বলতে সবুজ বোতাম টিপুন, অথবা ছবি তুলতে হলুদ বোতাম টিপুন।',
+        hint: 'বলতে সবুজ, ছবি তুলতে হলুদ বোতাম টিপুন।',
+        micTitle: 'সমস্যা বলুন', micSub: 'ফসলের কথা বলতে ট্যাপ করুন', micStop: 'থামতে ট্যাপ করুন',
+        camTitle: 'ছবি তুলুন', camSub: 'পাতার কাছে থেকে পরিষ্কার ছবি তুলুন', analyzeBtn: 'পরামর্শ নিন',
+        guidedTip: 'ছবি তৈরি। ফসল পরীক্ষা করা হচ্ছে...',
+        sprayMsg: 'আজ স্প্রে করার জন্য আবহাওয়া ভালো। সকাল ১০টার আগে বা বিকেল ৪টার পর স্প্রে করুন।',
+        simVoice: 'আমার টমেটো পাতা হলুদ হয়ে বাদামী দাগ পড়ছে।'
+      },
+      gu: {
+        name: 'Gujarati', native: 'ગુજરાતી', code: 'gu-IN',
+        greeting: 'નમસ્તે! કિસાન સાથીમાં આપનું સ્વાગત છે. પાકની સમસ્યા બોલવા માટે લીલું બટન દબાવો અથવા ફોટો પાડવા પીળું બટન દબાવો.',
+        hint: 'બોલવા માટે લીલું, ફોટા માટે પીળું બટન દબાવો.',
+        micTitle: 'સમસ્યા બોલો', micSub: 'પાકની મુશ્કેલી કહેવા દબાવો', micStop: 'બંધ કરવા દબાવો',
+        camTitle: 'ફોટો પાડો', camSub: 'પાંદડાની નજીકથી ફોટો પાડો', analyzeBtn: 'સલાહ મેળવો',
+        guidedTip: 'ફોટો તૈયાર છે. પાકની તપાસ થઈ રહી છે...',
+        sprayMsg: 'આજે છંટકાવ માટે હવામાન સારું છે. સવારે 10 પહેલાં અથવા સાંજે 4 પછી છંટકાવ કરો.',
+        simVoice: 'મારા ટામેટાના પાંદડા પીળા પડી રહ્યા છે અને ડાઘા છે.'
+      }
+    };
+    /* Rich built-in advisory database with client-side translations for 8 languages */
+    const FALLBACK_DB = {
+      en: {
+        title: 'Early Blight / Leaf Spot',
+        doSteps: [
+          'Remove and destroy heavily spotted yellow leaves.',
+          'Spray Neem oil (5 ml per litre water) under the leaves.',
+          'Water only near the roots; keep leaves dry.'
+        ],
+        dontSteps: [
+          'Do not spray in hot midday sun or before rain.',
+          'Do not spray chemicals without protective gear.'
+        ],
+        safety: 'Wear a cloth mask & gloves. Keep children away. Wait 5 to 7 days before harvest after spraying.'
+      },
+      hi: {
+        title: 'अगेती झुलसा / पत्ती धब्बा',
+        doSteps: [
+          'अधिक खराब और पीली पत्तियों को तोड़कर नष्ट कर दें।',
+          'नीम का तेल (5 मिली प्रति लीटर पानी) पत्तों के नीचे स्प्रे करें।',
+          'पानी केवल जड़ों में दें, पत्तों को सूखा रखें।'
+        ],
+        dontSteps: [
+          'तेज धूप या बारिश से पहले स्प्रे बिल्कुल न करें।',
+          'बिना सुरक्षा के दवा का छिड़काव न करें।'
+        ],
+        safety: 'कपड़े का मास्क और दस्ताने पहनें। बच्चों को दूर रखें। स्प्रे के 5 से 7 दिन बाद ही तुड़ाई करें।'
+      },
+      kn: {
+        title: 'ಆರಂಭಿಕ ಎಲೆ ಚುಕ್ಕೆ ರೋಗ',
+        doSteps: [
+          'ಹೆಚ್ಚು ಹಾನಿಯಾದ ಹಳದಿ ಎಲೆಗಳನ್ನು ತೆಗೆದು ನಾಶಮಾಡಿ.',
+          'ಬೇವಿನ ಎಣ್ಣೆ (1 ಲೀಟರ್ ನೀರಿಗೆ 5 ಮಿಲಿ) ಎಲೆಯ ಕೆಳಭಾಗಕ್ಕೆ ಸಿಂಪಡಿಸಿ.',
+          'ಬೇರುಗಳಿಗೆ ಮಾತ್ರ ನೀರು ಹಾಕಿ, ಎಲೆಗಳನ್ನು ಒಣಗಿ ಇಡಿ.'
+        ],
+        dontSteps: [
+          'ಬಿಸಿಲು ಹೆಚ್ಚಿರುವಾಗ ಅಥವಾ ಮಳೆ ಬರುವ ಮುನ್ನ ಸಿಂಪಡಿಸಬೇಡಿ.',
+          'ಸುರಕ್ಷತಾ ಕವಚವಿಲ್ಲದೆ ಔಷಧಿ ಸಿಂಪಡಿಸಬೇಡಿ.'
+        ],
+        safety: 'ಮಾಸ್ಕ್ ಮತ್ತು ಕೈಗವಸು ಧರಿಸಿ. ಮಕ್ಕಳನ್ನು ದೂರವಿಡಿ. ಸಿಂಪಡಿಸಿದ 5 ರಿಂದ 7 ದಿನಗಳ ನಂತರ ಕೊಯ್ಲು ಮಾಡಿ.'
+      },
+      te: {
+        title: 'ముందస్తు ఆకు మచ్చ తెగులు',
+        doSteps: [
+          'ఎక్కువగా పాడైన పసుపు ఆకులను తీసి నాశనం చేయండి.',
+          'వేప నూనె (లీటరు నీటికి 5 మి.లీ) ఆకుల అడుగున స్ప్రే చేయండి.',
+          'వేర్ల వద్ద మాత్రమే నీరు పోయండి, ఆకులను పొడిగా ఉంచండి.'
+        ],
+        dontSteps: [
+          'ఎండ ఎక్కువగా ఉన్నప్పుడు లేదా వర్షం ముందు స్ప్రే చేయవద్దు.',
+          'రక్షణ లేకుండా మందు చల్లవద్దు.'
+        ],
+        safety: 'మాస్క్ మరియు గ్లౌజులు ధరించండి. పిల్లలను దూరంగా ఉంచండి. స్ప్రే చేసిన 5 నుండి 7 రోజుల తర్వాతే పంట కోయండి.'
+      },
+      mr: {
+        title: 'लवकर येणारा करपा / पानांवरील डाग',
+        doSteps: [
+          'जास्त खराब झालेली पिवळी पाने तोडून नष्ट करा.',
+          'कडुनिंबाचे तेल (५ मिली प्रति लिटर पाणी) पानांच्या खाली फवारा.',
+          'पाणी फक्त मुळांना द्या, पाने कोरडी ठेवा.'
+        ],
+        dontSteps: [
+          'कडक उन्हात किंवा पावसापूर्वी फवारणी करू नका.',
+          'सुरक्षा साधनांशिवाय औषध फवारू नका.'
+        ],
+        safety: 'मास्क व हातमोजे घाला. मुलांना दूर ठेवा. फवारणीनंतर ५ ते ७ दिवसांनीच काढणी करा.'
+      },
+      ta: {
+        title: 'ஆரம்ப இலை கருகல் / புள்ளி நோய்',
+        doSteps: [
+          'அதிகம் பாதிக்கப்பட்ட மஞ்சள் இலைகளை அகற்றி அழிக்கவும்.',
+          'வேப்ப எண்ணெய் (1 லிட்டர் தண்ணீருக்கு 5 மி.லி) இலையின் அடியில் தெளிக்கவும்.',
+          'வேர்களுக்கு மட்டும் நீர் ஊற்றவும், இலைகளை உலர விடவும்.'
+        ],
+        dontSteps: [
+          'கடும் வெயிலிலோ அல்லது மழைக்கு முன்போ தெளிக்க வேண்டாம்.',
+          'பாதுகாப்பு இல்லாமல் மருந்து தெளிக்க வேண்டாம்.'
+        ],
+        safety: 'முகக்கவசம் மற்றும் கையுறை அணியவும். குழந்தைகளை விலக்கி வைக்கவும். 5 முதல் 7 நாட்களுக்குப் பின்னரே அறுவடை செய்யவும்.'
+      },
+      bn: {
+        title: 'পাতার দাগ / আগাম ধসা রোগ',
+        doSteps: [
+          'বেশি ক্ষতিগ্রস্ত হলুদ পাতাগুলো তুলে নষ্ট করে ফেলুন।',
+          'নিম তেল (প্রতি লিটার জলে ৫ মিলি) পাতার নিচে স্প্রে করুন।',
+          'শুধুমাত্র গোড়ায় জল দিন, পাতা শুকনো রাখুন।'
+        ],
+        dontSteps: [
+          'কড়া রোদে বা বৃষ্টির আগে স্প্রে করবেন না।',
+          'সুরক্ষা ছাড়া কোনো ওষুধ স্প্রে করবেন না।'
+        ],
+        safety: 'মাস্ক ও গ্লাভস পরুন। শিশুদের দূরে রাখুন। স্প্রে করার ৫ থেকে ৭ দিন পর ফসল তুলুন।'
+      },
+      gu: {
+        title: 'આગોતરો સુકારો / પાનના ડાઘ',
+        doSteps: [
+          'વધુ ખરાબ થયેલા પીળા પાન તોડીને નાશ કરો.',
+          'લીમડાનું તેલ (1 લિટર પાણીમાં 5 મિલી) પાનની નીચે છાંટો.',
+          'પાણી ફક્ત મૂળમાં આપો, પાંદડા સૂકા રાખો.'
+        ],
+        dontSteps: [
+          'તડકામાં કે વરસાદ પહેલા છંટકાવ ન કરવો.',
+          'સુરક્ષા વગર દવા છાંટવી નહીં.'
+        ],
+        safety: 'માસ્ક અને મોજા પહેરો. બાળકોને દૂર રાખો. છંટકાવના 5 થી 7 દિવસ પછી જ લણણી કરો.'
+      }
+    };
+    /* =====================================================================
+     * SPEECH SYNTHESIS & VOICE SELECTOR ENGINE
+     * ===================================================================== */
+    function loadAvailableVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      const selector = document.getElementById('voiceSelector');
+      const fallbackNote = document.getElementById('voiceFallbackNote');
+      if (!selector) return;
+      const targetPrefix = state.outputSpeechCode.slice(0, 2).toLowerCase();
+      const matchingVoices = voices.filter(v => v.lang.toLowerCase().startsWith(targetPrefix));
+      const pool = matchingVoices.length > 0 ? matchingVoices : voices;
+      selector.innerHTML = '';
+      if (pool.length === 0) {
+        selector.innerHTML = '<option value="">Default System Voice</option>';
+        fallbackNote.classList.remove('hidden');
+        return;
+      }
+      pool.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        selector.appendChild(opt);
+      });
+      if (matchingVoices.length === 0) {
+        fallbackNote.classList.remove('hidden');
+      } else {
+        fallbackNote.classList.add('hidden');
+      }
+      state.selectedVoiceURI = pool[0].voiceURI;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadAvailableVoices;
+    }
+    function onVoiceSelected() {
+      state.selectedVoiceURI = document.getElementById('voiceSelector').value;
+      replayResultAudio();
+    }
+    function setEqualizerActive(active) {
+      const eq = document.getElementById('outputEqualizer');
+      const icon = document.getElementById('playerPlayIcon');
+      const label = document.getElementById('playerPlayLabel');
+      if (active) {
+        eq.classList.add('eq-active');
+        icon.className = 'fa-solid fa-pause text-xl';
+        label.textContent = 'Pause Audio';
+      } else {
+        eq.classList.remove('eq-active');
+        icon.className = 'fa-solid fa-play text-xl';
+        label.textContent = state.isPaused ? 'Resume Audio' : 'Play Audio';
+      }
+    }
+    function buildFullSpokenScript(result) {
+      const doText = (result.doSteps || []).join('. ');
+      const dontText = (result.dontSteps || []).join('. ');
+      return `${result.title}. Do this: ${doText}. Don't do: ${dontText}. Safety: ${result.safety}`;
+    }
+    function speakRaw(text, speechCode = state.outputSpeechCode, rate = state.playbackSpeed) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech not supported on this browser', 'fa-volume-xmark');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        state.isPaused = false;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = speechCode;
+        utter.rate = rate;
+        const voices = window.speechSynthesis.getVoices();
+        let chosen = null;
+        if (state.selectedVoiceURI) {
+          chosen = voices.find(v => v.voiceURI === state.selectedVoiceURI);
+        }
+        if (!chosen) {
+          chosen = voices.find(v => v.lang.toLowerCase().startsWith(speechCode.slice(0, 2).toLowerCase()));
+        }
+        if (chosen) utter.voice = chosen;
+        utter.onstart = () => {
+          state.isSpeaking = true;
+          setEqualizerActive(true);
+        };
+        utter.onend = () => {
+          state.isSpeaking = false;
+          state.isPaused = false;
+          setEqualizerActive(false);
+        };
+        utter.onerror = () => {
+          state.isSpeaking = false;
+          state.isPaused = false;
+          setEqualizerActive(false);
+        };
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.warn('TTS error:', err);
+        setEqualizerActive(false);
+      }
+    }
+    function toggleAudioPlayback() {
+      if (!('speechSynthesis' in window)) return;
+      if (state.isSpeaking && !state.isPaused) {
+        window.speechSynthesis.pause();
+        state.isPaused = true;
+        state.isSpeaking = false;
+        setEqualizerActive(false);
+      } else if (state.isPaused) {
+        window.speechSynthesis.resume();
+        state.isPaused = false;
+        state.isSpeaking = true;
+        setEqualizerActive(true);
+      } else {
+        replayResultAudio();
+      }
+    }
+    function replayResultAudio() {
+      if (!state.currentResult) return;
+      const script = buildFullSpokenScript(state.currentResult);
+      speakRaw(script, state.outputSpeechCode, state.playbackSpeed);
+    }
+    function setPlaybackSpeed(speed) {
+      state.playbackSpeed = speed;
+      ['075', '100', '125'].forEach(id => {
+        const btn = document.getElementById(`speed-${id}`);
+        btn.className = 'touch-btn py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-emerald-100 border border-emerald-500/50';
+      });
+      const activeId = speed === 0.75 ? '075' : speed === 1.25 ? '125' : '100';
+      document.getElementById(`speed-${activeId}`).className = 'touch-btn py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-emerald-950 border border-amber-300';
+      if (state.currentResult) replayResultAudio();
+    }
+    /* =====================================================================
+     * ON-THE-FLY ANY-LANGUAGE TRANSLATION ENGINE
+     * ===================================================================== */
+    function renderOutputLangChips() {
+      const container = document.getElementById('outputLangChips');
+      if (!container) return;
+      container.innerHTML = Object.entries(LANGS).map(([key, cfg]) => {
+        const isActive = state.outputLang === key;
+        return `
+          <button onclick="switchOutputLanguage('${key}', '${cfg.code}', '${cfg.name}')"
+            class="touch-btn px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 border-2 ${
+              isActive
+                ? 'bg-[#15803d] text-white border-emerald-900 shadow'
+                : 'bg-stone-100 text-stone-800 border-stone-300'
+            }">
+            ${cfg.native}
+          </button>
+        `;
+      }).join('');
+    }
+    async function switchOutputLanguage(langKey, speechCode, langName) {
+      state.outputLang = langKey;
+      state.outputSpeechCode = speechCode;
+      state.outputLangName = langName;
+      document.getElementById('playerLangBadge').textContent = `${langName} (${speechCode})`;
+      renderOutputLangChips();
+      loadAvailableVoices();
+      if (!state.currentResult) return;
+      const indicator = document.getElementById('translatingIndicator');
+      indicator.classList.remove('hidden');
+      let translated = null;
+      // Instant built-in translation for the 8 core languages
+      if (FALLBACK_DB[langKey]) {
+        translated = FALLBACK_DB[langKey];
+      } else {
+        // Attempt Gemini API translation for "Any Other Language"
+        try {
+          translated = await callGeminiTranslate(state.currentResult, langName);
+        } catch (err) {
+          console.warn('Translation fallback:', err);
+          translated = state.currentResult;
+          showToast(`Speaking in ${langName} (offline mode)`, 'fa-language');
+        }
+      }
+      indicator.classList.add('hidden');
+      renderResultContent(translated);
+      // Immediately replay audio in the newly chosen language!
+      setTimeout(() => replayResultAudio(), 150);
+    }
+    function translateToCustomDropdownLang() {
+      const val = document.getElementById('anyOtherLangSelect').value;
+      if (!val) {
+        showToast('Please select a language first', 'fa-language');
+        return;
+      }
+      const [code, name] = val.split('|');
+      switchOutputLanguage('custom', code, name);
+    }
+    async function callGeminiTranslate(resultObj, targetLangName) {
+      const prompt = `Translate this crop advisory JSON strictly into ${targetLangName}. Keep the exact JSON keys: title, doSteps (array of strings), dontSteps (array of strings), safety (string).\n${JSON.stringify(resultObj)}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.apiKey}`;
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) throw new Error('Translate API failed');
+      const data = await res.json();
+      return JSON.parse(data.candidates[0].content.parts[0].text);
+    }
+    /* =====================================================================
+     * SHARE & SAVE TRANSCRIPT
+     * ===================================================================== */
+    function getTranscriptText() {
+      if (!state.currentResult) return '';
+      const r = state.currentResult;
+      return `KisanSathi Advisory (${state.outputLangName})\n\nProblem: ${r.title}\n\nDO:\n- ${(r.doSteps || []).join('\n- ')}\n\nDON'T:\n- ${(r.dontSteps || []).join('\n- ')}\n\nSAFETY:\n${r.safety}`;
+    }
+    async function shareAudioTranscript() {
+      const text = getTranscriptText();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'KisanSathi Crop Advice', text });
+          return;
+        } catch (_) {}
+      }
+      // Fallback copy via execCommand
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Advice copied to share!', 'fa-copy');
+    }
+    function downloadTranscript() {
+      const text = getTranscriptText();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kisansathi-advice-${state.outputLang}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Transcript saved!', 'fa-download');
+    }
+    /* =====================================================================
+     * NAVIGATION & UI HELPERS
+     * ===================================================================== */
+    function showScreen(name) {
+      ['onboarding', 'home', 'analyzing', 'result', 'history'].forEach(s => {
+        document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+      });
+      document.getElementById('bottomNav').classList.toggle('hidden', name === 'onboarding' || name === 'analyzing');
+      if (name !== 'result' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        setEqualizerActive(false);
+      }
+      if (name === 'history') renderHistory();
+    }
+    function selectLanguage(langKey) {
+      state.lang = langKey;
+      state.outputLang = langKey;
+      state.outputSpeechCode = LANGS[langKey].code;
+      state.outputLangName = LANGS[langKey].name;
+      applyHomeTranslations();
+      showScreen('home');
+      speakRaw(LANGS[langKey].greeting, LANGS[langKey].code, 0.95);
+    }
+    function applyHomeTranslations() {
+      const c = LANGS[state.lang];
+      document.getElementById('headerLangLabel').textContent = `${c.native} • ${state.lang.toUpperCase()}`;
+      document.getElementById('homeWelcomeHint').textContent = c.hint;
+      document.getElementById('micBtnTitle').textContent = c.micTitle;
+      document.getElementById('micBtnSub').textContent = c.micSub;
+      document.getElementById('camBtnTitle').textContent = c.camTitle;
+      document.getElementById('camBtnSub').textContent = c.camSub;
+      document.getElementById('analyzeBtnLabel').textContent = c.analyzeBtn;
+    }
+    function speakCurrentWelcome() {
+      speakRaw(LANGS[state.lang].greeting, LANGS[state.lang].code, 0.95);
+    }
+    /* =====================================================================
+     * NETWORK & OFFLINE QUEUE
+     * ===================================================================== */
+    function updateNetworkUI() {
+      const dot = document.getElementById('networkDot');
+      const txt = document.getElementById('networkText');
+      if (state.isOnline) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-lime-300';
+        txt.textContent = 'Online';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300';
+        txt.textContent = 'Offline';
+      }
+      const banner = document.getElementById('offlineQueueBanner');
+      if (state.offlineQueue.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('queueCountText').textContent = `${state.offlineQueue.length} Queued to send`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+    function toggleNetworkSimulation() {
+      state.isOnline = !state.isOnline;
+      updateNetworkUI();
+      showToast(state.isOnline ? 'Back Online' : 'Offline Mode Active', state.isOnline ? 'fa-wifi' : 'fa-cloud-slash');
+    }
+    function processOfflineQueue() {
+      if (!state.isOnline) {
+        showToast('Still offline. Tap Online pill first.', 'fa-cloud-slash');
+        return;
+      }
+      const item = state.offlineQueue.shift();
+      localStorage.setItem('kisansathi_queue', JSON.stringify(state.offlineQueue));
+      updateNetworkUI();
+      if (item) {
+        state.photoDataUrl = item.photo;
+        state.voiceText = item.voice;
+        startAnalysis();
+      }
+    }
+    /* =====================================================================
+     * CAMERA & VOICE CAPTURE
+     * ===================================================================== */
+    function triggerCamera() {
+      document.getElementById('cameraInput').click();
+    }
+    function handlePhotoSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.photoDataUrl = e.target.result;
+        document.getElementById('previewImage').src = state.photoDataUrl;
+        document.getElementById('photoPreviewCard').classList.remove('hidden');
+        document.getElementById('guidedTipText').textContent = LANGS[state.lang].guidedTip;
+        updateAnalyzeButton();
+        speakRaw(LANGS[state.lang].guidedTip, LANGS[state.lang].code, 0.95);
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearPhoto() {
+      state.photoDataUrl = null;
+      document.getElementById('cameraInput').value = '';
+      document.getElementById('photoPreviewCard').classList.add('hidden');
+      updateAnalyzeButton();
+    }
+    function toggleVoiceCapture() {
+      if (state.isListening) {
+        if (state.recognition) try { state.recognition.stop(); } catch (_) {}
+        setMicUI(false);
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      setMicUI(true);
+      if (SpeechRecognition) {
+        try {
+          const rec = new SpeechRecognition();
+          state.recognition = rec;
+          rec.lang = LANGS[state.lang].code;
+          rec.interimResults = false;
+          rec.onresult = (e) => setVoiceCaptured(e.results[0][0].transcript);
+          rec.onerror = () => setVoiceCaptured(LANGS[state.lang].simVoice);
+          rec.onend = () => setMicUI(false);
+          rec.start();
+          return;
+        } catch (_) {}
+      }
+      setTimeout(() => {
+        if (state.isListening) {
+          setVoiceCaptured(LANGS[state.lang].simVoice);
+          setMicUI(false);
+        }
+      }, 2000);
+    }
+    function setMicUI(listening) {
+      state.isListening = listening;
+      const circle = document.getElementById('micCircle');
+      const icon = document.getElementById('micIcon');
+      const wave = document.getElementById('soundwave');
+      const title = document.getElementById('micBtnTitle');
+      const cfg = LANGS[state.lang];
+      circle.classList.toggle('mic-pulse', listening);
+      wave.classList.toggle('hidden', !listening);
+      wave.classList.toggle('flex', listening);
+      icon.className = listening ? 'fa-solid fa-stop text-4xl text-red-600' : 'fa-solid fa-microphone text-5xl';
+      title.textContent = listening ? cfg.micStop : cfg.micTitle;
+    }
+    function setVoiceCaptured(text) {
+      state.voiceText = text;
+      document.getElementById('voiceTranscriptText').textContent = `"${text}"`;
+      document.getElementById('voicePreviewCard').classList.remove('hidden');
+      updateAnalyzeButton();
+    }
+    function clearVoice() {
+      state.voiceText = '';
+      document.getElementById('voicePreviewCard').classList.add('hidden');
+      updateAnalyzeButton();
+    }
+    function updateAnalyzeButton() {
+      document.getElementById('analyzeBtn').classList.toggle('hidden', !(state.photoDataUrl || state.voiceText));
+    }
+    function checkSprayWeather() {
+      showToast('Safe to spray: Morning / Evening', 'fa-cloud-sun');
+      speakRaw(LANGS[state.lang].sprayMsg, LANGS[state.lang].code, 0.95);
+    }
+    /* =====================================================================
+     * ANALYSIS & RESULT RENDERING
+     * ===================================================================== */
+    async function startAnalysis() {
+      if (!state.isOnline) {
+        state.offlineQueue.push({ id: Date.now(), photo: state.photoDataUrl, voice: state.voiceText });
+        localStorage.setItem('kisansathi_queue', JSON.stringify(state.offlineQueue));
+        updateNetworkUI();
+        showToast('Saved offline. Will send when online!', 'fa-cloud-arrow-up');
+        return;
+      }
+      showScreen('analyzing');
+      const confirmBox = document.getElementById('confirmBackBox');
+      if (state.voiceText) {
+        confirmBox.classList.remove('hidden');
+        document.getElementById('confirmBackText').textContent = `"${state.voiceText}"`;
+      } else {
+        confirmBox.classList.add('hidden');
+      }
+      setTimeout(() => {
+        const result = FALLBACK_DB[state.lang] || FALLBACK_DB.en;
+        displayResult(result);
+      }, 900);
+    }
+    function displayResult(result) {
+      state.outputLang = state.lang;
+      state.outputSpeechCode = LANGS[state.lang].code;
+      state.outputLangName = LANGS[state.lang].name;
+      document.getElementById('playerLangBadge').textContent = `${state.outputLangName} (${state.outputSpeechCode})`;
+      renderOutputLangChips();
+      loadAvailableVoices();
+      const thumbSrc = state.photoDataUrl || 'https://placehold.co/160x160/15803d/fbbf24?text=Leaf';
+      document.getElementById('resultThumb').src = thumbSrc;
+      renderResultContent(result);
+      saveToHistory(result, thumbSrc);
+      showScreen('result');
+      // AUTO-PLAY full diagnosis & advice aloud!
+      setTimeout(() => replayResultAudio(), 250);
+    }
+    function renderResultContent(result) {
+      state.currentResult = result;
+      document.getElementById('resultTitle').textContent = result.title;
+      document.getElementById('safetyCardText').textContent = result.safety;
+      const doIcons = ['fa-hand-scissors', 'fa-leaf', 'fa-droplet'];
+      document.getElementById('doList').innerHTML = (result.doSteps || []).map((step, i) => `
+        <div class="flex items-start gap-3 bg-white p-3 rounded-2xl border border-emerald-200">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-[#15803d] flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid ${doIcons[i % doIcons.length]}"></i>
+          </div>
+          <p class="font-bold text-stone-900 text-base leading-snug">${step}</p>
+        </div>
+      `).join('');
+      const dontIcons = ['fa-sun', 'fa-skull-crossbones'];
+      document.getElementById('dontList').innerHTML = (result.dontSteps || []).map((step, i) => `
+        <div class="flex items-start gap-3 bg-white p-3 rounded-2xl border border-red-200">
+          <div class="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid ${dontIcons[i % dontIcons.length]}"></i>
+          </div>
+          <p class="font-bold text-stone-900 text-base leading-snug">${step}</p>
+        </div>
+      `).join('');
+    }
+    function resetAndGoHome() {
+      clearPhoto();
+      clearVoice();
+      showScreen('home');
+    }
+    /* =====================================================================
+     * HISTORY TIMELINE
+     * ===================================================================== */
+    function saveToHistory(result, thumb) {
+      state.history.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+        title: result.title,
+        script: buildFullSpokenScript(result),
+        code: state.outputSpeechCode,
+        thumb
+      });
+      state.history = state.history.slice(0, 12);
+      try { localStorage.setItem('kisansathi_history', JSON.stringify(state.history)); } catch (_) {}
+    }
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      if (state.history.length === 0) {
+        list.innerHTML = `<div class="text-center py-12 text-stone-500"><i class="fa-solid fa-seedling text-5xl text-emerald-300 mb-3"></i><p class="font-bold text-lg">No past advice yet</p></div>`;
+        return;
+      }
+      list.innerHTML = state.history.map(item => `
+        <div class="bg-white rounded-3xl p-3 border-2 border-stone-200 shadow-sm flex items-center gap-3">
+          <img src="${item.thumb}" onerror="this.src='https://placehold.co/96x96/15803d/fbbf24?text=Crop'" class="w-16 h-16 rounded-2xl object-cover shrink-0" alt="Crop" />
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-bold text-emerald-700">${item.date}</div>
+            <div class="font-extrabold text-stone-900 text-base truncate">${item.title}</div>
+          </div>
+          <button onclick='speakRaw(${JSON.stringify(item.script)}, "${item.code}", ${state.playbackSpeed})'
+            class="touch-btn w-12 h-12 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow shrink-0" title="Listen Again">
+            <i class="fa-solid fa-volume-high text-xl"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+    function clearHistory() {
+      state.history = [];
+      localStorage.removeItem('kisansathi_history');
+      renderHistory();
+      showToast('History cleared', 'fa-trash');
+    }
+    /* =====================================================================
+     * MODAL & TOAST
+     * ===================================================================== */
+    function openExpertModal() {
+      document.getElementById('expertModal').classList.remove('hidden');
+      speakRaw('Kisan Call Centre toll free number is 1800 180 1551.', state.outputSpeechCode, 0.95);
+    }
+    function closeExpertModal() {
+      document.getElementById('expertModal').classList.add('hidden');
+    }
+    let toastTimer = null;
+    function showToast(msg, icon = 'fa-circle-info') {
+      const t = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      document.getElementById('toastIcon').className = `fa-solid ${icon}`;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      updateNetworkUI();
+      showScreen('onboarding');
+    });
+  </script>
+</body>
+</html>
+Displaying KisanSathi - Voice & Photo Crop Advisory.html.
